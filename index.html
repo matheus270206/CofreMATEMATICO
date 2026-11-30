@@ -101,36 +101,75 @@
 </main>
 <script>
 (() => {
-  // Banco de contas: todas têm resultado de apenas um dígito.
-  const questionPool = [
-    { expression: "3 + 4 × 2 − 5", answer: "6" },
-    { expression: "(3 − 1) + 3", answer: "5" },
-    { expression: "18 ÷ 3 − 1", answer: "5" },
-    { expression: "20 ÷ (3 + 2)", answer: "4" },
-    { expression: "6 + 8 ÷ 4", answer: "8" },
-    { expression: "(12 − 6) ÷ 2", answer: "3" },
-    { expression: "5 × 3 − 14", answer: "1" },
-    { expression: "24 ÷ (2 × 3)", answer: "4" },
-    { expression: "7 + 9 − 12", answer: "4" },
-    { expression: "(8 + 4) ÷ 3", answer: "4" },
-    { expression: "2 × (7 − 3) − 5", answer: "3" },
-    { expression: "30 ÷ 5 + 2", answer: "8" },
-    { expression: "9 × 2 − 15", answer: "3" },
-    { expression: "16 ÷ 4 + 5", answer: "9" },
-    { expression: "(15 − 6) ÷ 3", answer: "3" },
-    { expression: "4 × 3 − 8", answer: "4" },
-    { expression: "21 ÷ 3 − 2", answer: "5" },
-    { expression: "(10 + 8) ÷ 2", answer: "9" }
-  ];
+  // Gera contas novas a cada partida, sorteando também os números.
+  // Todas respeitam a ordem das operações e têm resultado inteiro de 0 a 9.
   let challenges = [];
 
-  function shuffleQuestions() {
-    const shuffled = [...questionPool];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  function createRandomChallenge() {
+    const templates = [
+      () => {
+        const a = randomInt(1, 9), b = randomInt(1, 5), c = randomInt(1, 9), d = randomInt(1, 9);
+        return { expression: `${a} + ${b} × ${c} − ${d}`, value: a + b * c - d };
+      },
+      () => {
+        const a = randomInt(2, 9), b = randomInt(1, 8), c = randomInt(1, 9);
+        return { expression: `(${a} + ${b}) − ${c}`, value: a + b - c };
+      },
+      () => {
+        const divisor = randomInt(2, 5), quotient = randomInt(1, 9);
+        const total = divisor * quotient;
+        const a = randomInt(1, 5);
+        return { expression: `${total} ÷ ${divisor} − ${a}`, value: quotient - a };
+      },
+      () => {
+        const a = randomInt(2, 9), b = randomInt(2, 5), c = randomInt(1, 9), d = randomInt(1, 5);
+        return { expression: `(${a} − ${b}) × ${c} + ${d}`, value: (a - b) * c + d };
+      },
+      () => {
+        const divisor = randomInt(2, 5), quotient = randomInt(1, 9);
+        const add = randomInt(0, 3);
+        return { expression: `(${divisor * quotient} + ${add * divisor}) ÷ ${divisor}`, value: quotient + add };
+      },
+      () => {
+        const a = randomInt(1, 9), b = randomInt(1, 9), c = randomInt(1, 9);
+        return { expression: `${a} × ${b} − ${c}`, value: a * b - c };
+      },
+      () => {
+        const a = randomInt(1, 9), b = randomInt(1, 9), divisor = randomInt(2, 5);
+        const product = divisor * randomInt(1, 4);
+        return { expression: `${a} + ${product} ÷ ${divisor} − ${b}`, value: a + product / divisor - b };
+      },
+      () => {
+        const a = randomInt(2, 9), b = randomInt(1, 5), c = randomInt(1, 9), d = randomInt(1, 9);
+        return { expression: `${a} + (${b} × ${c}) − ${d}`, value: a + b * c - d };
+      }
+    ];
+
+    // Tenta combinações até encontrar uma conta com resultado entre 0 e 9.
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const candidate = templates[randomInt(0, templates.length - 1)]();
+      if (Number.isInteger(candidate.value) && candidate.value >= 0 && candidate.value <= 9) {
+        return { expression: candidate.expression, answer: String(candidate.value) };
+      }
     }
-    challenges = shuffled.slice(0, 4);
+    // Alternativa segura, caso uma combinação aleatória não seja encontrada.
+    const a = randomInt(1, 9), b = randomInt(1, 9);
+    return { expression: `${a} + ${b} − ${a}`, answer: String(b) };
+  }
+
+  function shuffleQuestions() {
+    const generated = [];
+    const usedExpressions = new Set();
+    while (generated.length < 4) {
+      const question = createRandomChallenge();
+      if (!usedExpressions.has(question.expression)) {
+        usedExpressions.add(question.expression);
+        generated.push(question);
+      }
+    }
+    challenges = generated;
   }
   const menu = document.getElementById("menu");
   const game = document.getElementById("game");
