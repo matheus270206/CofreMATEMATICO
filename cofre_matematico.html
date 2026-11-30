@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Cofre Matemático</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #e9edf2; color: #17212b;
+    font-family: Arial, Helvetica, sans-serif; padding: 18px;
+  }
+  .app { width: min(100%, 520px); }
+  .panel {
+    background: white; border: 2px solid #cbd3dc; border-radius: 18px;
+    padding: clamp(20px, 5vw, 34px); box-shadow: 0 12px 30px #17212b18;
+    text-align: center;
+  }
+  h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 5vw, 2.3rem); }
+  p { line-height: 1.5; }
+  .subtitle { color: #536273; margin: 0 0 24px; }
+  button {
+    border: 0; border-radius: 10px; background: #1769aa; color: white;
+    font-size: 1rem; font-weight: 700; padding: 14px 20px; cursor: pointer;
+  }
+  button:hover { background: #10558c; }
+  button:focus-visible { outline: 3px solid #f2b544; outline-offset: 3px; }
+  .hidden { display: none !important; }
+  .equation {
+    background: #fff; border: 2px solid #aeb8c4; border-radius: 10px;
+    padding: 18px 12px; margin: 20px 0 18px; min-height: 82px;
+    display: grid; place-items: center; font-size: clamp(1.5rem, 6vw, 2rem);
+    font-weight: 700; color: #17212b;
+  }
+  .safe {
+    background: #263746; border: 8px solid #526574; border-radius: 18px;
+    padding: 18px; margin: 18px 0;
+  }
+  .safe-top { color: #dbe6ee; font-size: .85rem; letter-spacing: .12em; margin-bottom: 12px; }
+  .slots { display: flex; justify-content: center; gap: 10px; }
+  .slot {
+    width: 54px; height: 62px; border-radius: 8px; background: #f8fafc;
+    color: #17212b; display: grid; place-items: center; font-size: 2rem;
+    font-weight: 700; border: 2px solid #b9c5cf;
+  }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 18px; }
+  .keypad button { background: #e9eef3; color: #17212b; border: 1px solid #c5ced8; padding: 14px; font-size: 1.2rem; }
+  .keypad button:hover { background: #d7e1ea; }
+  .keypad .action { background: #1769aa; color: white; border-color: #1769aa; font-size: .95rem; }
+  .status { min-height: 28px; margin: 14px 0 0; font-weight: 700; }
+  .hint { color: #536273; font-size: .9rem; margin-top: 12px; }
+  .success { color: #187443; }
+  .error { color: #b42318; }
+  .secondary { background: #526273; margin-top: 12px; }
+  @media (max-width: 380px) {
+    .slot { width: 48px; height: 56px; }
+    .safe { padding: 12px; }
+    .keypad { gap: 7px; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <section id="menu" class="panel">
+    <h1>O Cofre Matemático</h1>
+    <p class="subtitle">Resolva as contas, descubra os quatro dígitos e abra o cofre!</p>
+    <button id="play">Jogar</button>
+  </section>
+
+  <section id="game" class="panel hidden">
+    <h1>O Cofre Matemático</h1>
+    <p class="subtitle">Cada resposta correta revela um dígito da senha.</p>
+    <div class="equation" id="equation" aria-live="polite">3 + 4 × 2 − 5</div>
+    <div class="safe">
+      <div class="safe-top">SENHA DO COFRE</div>
+      <div class="slots" aria-label="Dígitos da senha">
+        <div class="slot" id="slot0">_</div>
+        <div class="slot" id="slot1">_</div>
+        <div class="slot" id="slot2">_</div>
+        <div class="slot" id="slot3">_</div>
+      </div>
+    </div>
+    <div class="keypad" id="keypad">
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="clear" class="action">Limpar</button><button data-key="0">0</button><button data-key="enter" class="action">OK</button>
+    </div>
+    <p class="status" id="status" aria-live="polite">Resolva a conta e digite o resultado.</p>
+    <p class="hint" id="progress">Desafio 1 de 4</p>
+    <button id="back" class="secondary">Voltar ao menu</button>
+  </section>
+
+  <section id="won" class="panel hidden">
+    <h1>🔓 Cofre aberto!</h1>
+    <p>Parabéns! Você resolveu as quatro contas e descobriu a senha.</p>
+    <button id="again">Jogar novamente</button>
+    <br><button id="home" class="secondary">Voltar ao menu</button>
+  </section>
+</main>
+<script>
+(() => {
+  const challenges = [
+    { expression: "3 + 4 × 2 − 5", answer: "6" },
+    { expression: "(3 − 1) + 3", answer: "5" },
+    { expression: "18 ÷ 3 − 1", answer: "5" },
+    { expression: "20 ÷ (3 + 2)", answer: "4" }
+  ];
+  const menu = document.getElementById("menu");
+  const game = document.getElementById("game");
+  const won = document.getElementById("won");
+  const equation = document.getElementById("equation");
+  const status = document.getElementById("status");
+  const progress = document.getElementById("progress");
+  const slots = [0,1,2,3].map(i => document.getElementById("slot" + i));
+  let index = 0;
+  let entered = "";
+
+  function show(section) {
+    [menu, game, won].forEach(s => s.classList.add("hidden"));
+    section.classList.remove("hidden");
+  }
+  function resetGame() {
+    index = 0;
+    entered = "";
+    update();
+    show(game);
+  }
+  function update() {
+    equation.textContent = challenges[index].expression;
+    slots.forEach((slot, i) => slot.textContent = i < entered.length ? entered[i] : "_");
+    status.textContent = "Resolva a conta e digite o resultado.";
+    status.className = "status";
+    progress.textContent = `Desafio ${index + 1} de 4`;
+  }
+  function addDigit(digit) {
+    if (entered.length < 1) {
+      entered = digit;
+      slots[index].textContent = digit;
+      status.textContent = "Agora pressione OK.";
+      status.className = "status";
+    }
+  }
+  function check() {
+    if (!entered) {
+      status.textContent = "Digite o resultado da conta primeiro.";
+      status.className = "status error";
+      return;
+    }
+    if (entered === challenges[index].answer) {
+      slots[index].textContent = entered;
+      status.textContent = "Correto! Um dígito foi revelado.";
+      status.className = "status success";
+      index++;
+      entered = "";
+      if (index === challenges.length) {
+        show(won);
+        return;
+      }
+      window.setTimeout(update, 650);
+    } else {
+      status.textContent = "Não foi dessa vez. Confira a conta e tente novamente.";
+      status.className = "status error";
+      entered = "";
+      slots[index].textContent = "_";
+    }
+  }
+  document.getElementById("play").addEventListener("click", resetGame);
+  document.getElementById("again").addEventListener("click", resetGame);
+  document.getElementById("home").addEventListener("click", () => show(menu));
+  document.getElementById("back").addEventListener("click", () => show(menu));
+  document.getElementById("keypad").addEventListener("click", event => {
+    const key = event.target.closest("button")?.dataset.key;
+    if (!key) return;
+    if (/^\d$/.test(key)) addDigit(key);
+    else if (key === "clear") {
+      entered = "";
+      slots[index].textContent = "_";
+      status.textContent = "Entrada limpa. Tente novamente.";
+      status.className = "status";
+    } else if (key === "enter") check();
+  });
+  document.addEventListener("keydown", event => {
+    if (game.classList.contains("hidden")) return;
+    if (/^\d$/.test(event.key)) addDigit(event.key);
+    else if (event.key === "Enter") check();
+    else if (event.key === "Backspace") {
+      entered = "";
+      slots[index].textContent = "_";
+    }
+  });
+})();
+</script>
+</body>
+</html>
