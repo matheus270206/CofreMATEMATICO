@@ -101,12 +101,37 @@
 </main>
 <script>
 (() => {
-  const challenges = [
+  // Banco de contas: todas têm resultado de apenas um dígito.
+  const questionPool = [
     { expression: "3 + 4 × 2 − 5", answer: "6" },
     { expression: "(3 − 1) + 3", answer: "5" },
     { expression: "18 ÷ 3 − 1", answer: "5" },
-    { expression: "20 ÷ (3 + 2)", answer: "4" }
+    { expression: "20 ÷ (3 + 2)", answer: "4" },
+    { expression: "6 + 8 ÷ 4", answer: "8" },
+    { expression: "(12 − 6) ÷ 2", answer: "3" },
+    { expression: "5 × 3 − 14", answer: "1" },
+    { expression: "24 ÷ (2 × 3)", answer: "4" },
+    { expression: "7 + 9 − 12", answer: "4" },
+    { expression: "(8 + 4) ÷ 3", answer: "4" },
+    { expression: "2 × (7 − 3) − 5", answer: "3" },
+    { expression: "30 ÷ 5 + 2", answer: "8" },
+    { expression: "9 × 2 − 15", answer: "3" },
+    { expression: "16 ÷ 4 + 5", answer: "9" },
+    { expression: "(15 − 6) ÷ 3", answer: "3" },
+    { expression: "4 × 3 − 8", answer: "4" },
+    { expression: "21 ÷ 3 − 2", answer: "5" },
+    { expression: "(10 + 8) ÷ 2", answer: "9" }
   ];
+  let challenges = [];
+
+  function shuffleQuestions() {
+    const shuffled = [...questionPool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    challenges = shuffled.slice(0, 4);
+  }
   const menu = document.getElementById("menu");
   const game = document.getElementById("game");
   const won = document.getElementById("won");
@@ -122,6 +147,7 @@
     section.classList.remove("hidden");
   }
   function resetGame() {
+    shuffleQuestions();
     index = 0;
     entered = "";
     update();
